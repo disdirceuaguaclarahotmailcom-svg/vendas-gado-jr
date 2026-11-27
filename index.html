@@ -161,6 +161,8 @@
   .lsub{color:var(--mut);margin:0 0 16px;font-size:15px}
   .lbox form{text-align:left}
   .lbadge{margin:0 auto}
+  .lesq{background:none;border:0;color:var(--pri);font-weight:600;margin-top:12px;width:100%;cursor:pointer;font-size:15px}
+  .lver{text-align:center;color:var(--mut);font-size:11px;margin:8px 0 0}
   .lerro{color:var(--red);min-height:1.2em;font-size:14px;margin:8px 0}
   .conta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:16px 0 4px;flex-wrap:wrap}
   .conta button{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--pri);font-weight:600;cursor:pointer;font-size:14px}
@@ -192,6 +194,8 @@
       <label style="margin-top:10px">Senha</label><input type="password" id="lSenha" autocomplete="current-password" required>
       <p id="lErro" class="lerro"></p>
       <button class="btn" type="submit" id="lBtn">Entrar</button>
+      <button type="button" class="lesq" onclick="esqueciSenha()">Esqueci a senha</button>
+      <p class="lver">versão 2</p>
     </form>
   </div>
 </div>
@@ -394,17 +398,21 @@ const $ = id => document.getElementById(id);
 // ================= FIREBASE =================
 // Cole aqui o bloco firebaseConfig do seu projeto (Configurações do projeto → Seus apps → Web)
 const FIREBASE_CONFIG = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyA9mxNBor60pv0Qg608yr20dz3oQSWo8UA",
+  authDomain: "vendas-gado-jr.firebaseapp.com",
+  projectId: "vendas-gado-jr",
+  storageBucket: "vendas-gado-jr.firebasestorage.app",
+  messagingSenderId: "1034900834877",
+  appId: "1:1034900834877:web:276f0b1a737cc06e72b854"
 };
 let FS = null, resolverDb;
 const dbPronto = new Promise(r => resolverDb = r);
 (function iniciarFirebase(){
-  if (typeof firebase === 'undefined'){ setTimeout(iniciarFirebase, 200); return; }
+  if (typeof firebase === 'undefined'){
+    iniciarFirebase.n = (iniciarFirebase.n||0) + 1;
+    if (iniciarFirebase.n === 50){ const er = document.getElementById('lErro'); if (er) er.textContent = 'Não carregou o Firebase. Verifique a internet e recarregue.'; }
+    setTimeout(iniciarFirebase, 200); return;
+  }
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   FS = firebase.firestore();
   FS.enablePersistence({synchronizeTabs:true}).catch(() => {});   // funciona sem sinal e sincroniza depois
@@ -417,10 +425,29 @@ const dbPronto = new Promise(r => resolverDb = r);
     const er = document.getElementById('lErro'), bt = document.getElementById('lBtn');
     er.textContent = ''; bt.disabled = true; bt.textContent = 'Entrando…';
     try { await firebase.auth().signInWithEmailAndPassword(document.getElementById('lEmail').value.trim(), document.getElementById('lSenha').value); }
-    catch(err){ er.textContent = (err && /network/i.test(err.code||'')) ? 'Sem internet. Tente de novo.' : 'E-mail ou senha incorretos.'; }
+    catch(err){ er.textContent = msgErro(err); }
     finally { bt.disabled = false; bt.textContent = 'Entrar'; }
   });
 })();
+function msgErro(err){
+  const c = (err && err.code) || '';
+  const m = {
+    'auth/invalid-credential':'E-mail ou senha incorretos.', 'auth/wrong-password':'Senha incorreta.',
+    'auth/user-not-found':'Este e-mail não está cadastrado no Firebase (Authentication → Usuários).',
+    'auth/invalid-email':'E-mail inválido.', 'auth/too-many-requests':'Muitas tentativas. Espere alguns minutos.',
+    'auth/network-request-failed':'Sem internet. Tente de novo.',
+    'auth/operation-not-allowed':'O login por E-mail/senha não está ativado no Firebase (Authentication → Método de login).',
+    'auth/unauthorized-domain':'Endereço não autorizado: adicione disdirceuaguaclarahotmailcom-svg.github.io em Authentication → Configurações → Domínios autorizados.',
+    'auth/api-key-not-valid.-please-pass-a-valid-api-key.':'Configuração do Firebase inválida.'
+  };
+  return m[c] || ('Erro ao entrar: ' + (c || (err && err.message) || 'desconhecido'));
+}
+async function esqueciSenha(){
+  const email = document.getElementById('lEmail').value.trim(), er = document.getElementById('lErro');
+  if (!email){ er.textContent = 'Digite seu e-mail acima e toque de novo em "Esqueci a senha".'; return; }
+  try { await firebase.auth().sendPasswordResetEmail(email); er.style.color = 'var(--pri)'; er.textContent = 'Enviamos um link para ' + email + ' criar uma senha nova.'; }
+  catch(err){ er.style.color = ''; er.textContent = msgErro(err); }
+}
 function sair(){ firebase.auth().signOut().then(() => location.reload()); }
 async function getCap(nome){
   if (nome === 'db') return await dbPronto;
