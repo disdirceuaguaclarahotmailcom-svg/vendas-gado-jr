@@ -116,7 +116,7 @@
   .hrow .m{color:var(--pri);font-weight:600} .hrow .f{color:#8a3e28;font-weight:600}
   .hgeral{background:var(--band);color:var(--band-ink);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline}
   .hgeral b{font:700 24px var(--font-display)}
-  nav button{font-size:15px!important;padding:10px 2px!important}
+  nav button{font-size:13.5px!important;padding:10px 1px!important}
   .pvtop{background:var(--band);color:var(--band-ink);border-radius:12px;padding:14px;margin-bottom:12px}
   .pvtop .l{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}
   .pvtop b{font:700 22px var(--font-display);font-variant-numeric:tabular-nums}
@@ -166,6 +166,17 @@
   .lerro{color:var(--red);min-height:1.2em;font-size:14px;margin:8px 0}
   .conta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:16px 0 4px;flex-wrap:wrap}
   .conta button{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--pri);font-weight:600;cursor:pointer;font-size:14px}
+  .rpres{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .rpres button{flex:1;border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:8px;padding:8px 4px;font-weight:600;font-size:14px;cursor:pointer}
+  .rtab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  .rtab th{font-size:12px;color:var(--mut);text-align:right;padding:6px 4px;border-bottom:2px solid var(--line)}
+  .rtab td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+  .rtab th:first-child,.rtab td:first-child{text-align:left}
+  .rtab tr.t td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+  .rlin{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .rlin:first-of-type{border-top:0}
+  .rlin small{display:block;color:var(--mut);font-size:12px}
+  .rlin b{white-space:nowrap;font-variant-numeric:tabular-nums}
   .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer}
   .item .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
   .item .meta{font-size:13px;color:var(--mut);margin-top:3px}
@@ -195,7 +206,7 @@
       <p id="lErro" class="lerro"></p>
       <button class="btn" type="submit" id="lBtn">Entrar</button>
       <button type="button" class="lesq" onclick="esqueciSenha()">Esqueci a senha</button>
-      <p class="lver">versão 2</p>
+      <p class="lver">versão 3</p>
     </form>
   </div>
 </div>
@@ -214,6 +225,7 @@
     <button id="nAbate" onclick="ir('abate')">Abate</button>
     <button id="nSpot" onclick="ir('spot')">Spot</button>
     <button id="nPrev" onclick="ir('prev')">Previsão</button>
+    <button id="nRel" onclick="ir('rel')">Relatórios</button>
   </nav>
 </header>
 
@@ -317,6 +329,29 @@
     <div id="lista"></div>
   </section>
   </div>
+<div id="vRel" class="hide">
+  <div class="card">
+    <h2>Filtros</h2>
+    <div class="rpres">
+      <button type="button" onclick="relPreset('mes')">Este mês</button>
+      <button type="button" onclick="relPreset('ant')">Mês passado</button>
+      <button type="button" onclick="relPreset('safra')">Safra</button>
+      <button type="button" onclick="relPreset('tudo')">Tudo</button>
+    </div>
+    <div class="grid">
+      <div><label>De</label><input type="date" id="rDe"></div>
+      <div><label>Até</label><input type="date" id="rAte"></div>
+      <div><label>Tipo</label><select id="rTipo"><option value="">Abate + Spot</option><option>Abate</option><option>Spot</option></select></div>
+      <div><label>Fazenda</label><select id="rFaz"><option value="">Todas</option><option>Papaiz</option><option>Progresso</option><option>3 Irmãos</option></select></div>
+      <div><label>Categoria</label><select id="rCat"><option value="">Todas</option></select></div>
+      <div><label>Sexo</label><select id="rSexo"><option value="">Todos</option><option value="M">Macho</option><option value="F">Fêmea</option></select></div>
+      <div><label>Frigorífico / comprador</label><select id="rQuem"><option value="">Todos</option></select></div>
+      <div><label>Agrupar por</label><select id="rGrupo"><option value="mes">Mês</option><option value="fazenda">Fazenda</option><option value="categoria">Categoria</option><option value="quem">Frigorífico / comprador</option><option value="tipo">Tipo</option></select></div>
+    </div>
+  </div>
+  <div id="rRes"></div>
+  <button class="btn sec" style="margin:4px 0 20px" onclick="relExportar()">Exportar relatório para Excel</button>
+</div>
 <div id="vPrev" class="hide">
   <div id="pv_status" class="msg warn hide"></div>
   <div id="pv_topo"></div>
@@ -793,6 +828,7 @@ function renderHome(){
       ${linha('Macho','m',sp.M)}${linha('Fêmea','f',sp.F)}${sp.O.q ? linha('Outros','',sp.O) : ''}${linha('Total','',tS,1)}
       <div class="hnota">@ peso vivo (÷30) · peso na fazenda · R$/@ de venda</div></div>
     <div class="hgeral"><span>Total geral · ${fmt(tA.q+tS.q,0)} cab</span><b>${rs0(tA.v+tS.v)}</b></div>`;
+  if (window.relRender && $('vRel') && !$('vRel').classList.contains('hide')) window.relRender();
 }
 function aReceber(topo){
   const hoje = new Date().toISOString().slice(0,10);
@@ -812,6 +848,9 @@ function ir(v, tipo){
   const lanc = v === 'lancar';
   $('vResumo').classList.toggle('hide', v !== 'resumo');
   $('vPrev').classList.toggle('hide', v !== 'prev');
+  $('vRel').classList.toggle('hide', v !== 'rel');
+  $('nRel').classList.toggle('on', v === 'rel');
+  if (v === 'rel' && window.relRender) window.relRender();
   $('nPrev').classList.toggle('on', v === 'prev');
   if (v === 'prev' && window.pvRender) window.pvRender();
   $('nResumo').classList.toggle('on', v === 'resumo');
@@ -1255,6 +1294,120 @@ window.pvRender = render;
     if (!$('vPrev').classList.contains('hide') && !aberto) render();
   }, () => st('Conexão perdida. Recarregue o app.'));
 })();
+})();
+</script>
+
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const fmt = (n,d=0) => (isFinite(n)?n:0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const br = s => s ? s.split('-').reverse().join('/') : '';
+const esc = t => String(t||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+
+function linhas(){
+  const L = [];
+  (typeof abates !== 'undefined' ? abates : []).forEach(a => {
+    if (pendente(a)) return;
+    const c = calcular(a);
+    L.push({tipo:'Abate', data:a.data||'', fazenda:a.fazenda||'', categoria:catPadrao(a), sexo:a.sexo==='F'?'F':'M', quem:a.frig||'',
+      qtd:a.qtd||0, peso:a.pesoFaz||0, arroba:c.arroba, bruto:c.bruto, premios:c.premios, descontos:c.descontos, valor:c.deposito, venc:a.venc||''});
+  });
+  (window.spVendas || []).forEach(v => {
+    const ar = (v.pesoFaz||0)/30, tot = v.valorTotal || (v.rsArroba||0)*ar, sx = sexoSpot(v.categoria);
+    L.push({tipo:'Spot', data:v.data||'', fazenda:v.fazenda||'', categoria:v.categoria||'', sexo:sx==='O'?'':sx, quem:v.comprador||'',
+      qtd:v.qtd||0, peso:v.pesoFaz||0, arroba:ar, bruto:tot, premios:0, descontos:0, valor:tot, venc:v.venc||''});
+  });
+  return L;
+}
+function opcoes(id, vals, primeiro){
+  const sel = $(id), atual = sel.value;
+  sel.innerHTML = `<option value="">${primeiro}</option>` + vals.map(v => `<option>${esc(v)}</option>`).join('');
+  sel.value = vals.includes(atual) ? atual : '';
+}
+function filtrar(L){
+  const de = $('rDe').value, ate = $('rAte').value, tp = $('rTipo').value, fz = $('rFaz').value, ct = $('rCat').value, sx = $('rSexo').value, qm = $('rQuem').value;
+  return L.filter(r => (!de || r.data >= de) && (!ate || r.data <= ate) && (!tp || r.tipo === tp) && (!fz || r.fazenda === fz)
+    && (!ct || r.categoria === ct) && (!sx || r.sexo === sx) && (!qm || r.quem === qm));
+}
+function soma(l){
+  const t = {n:l.length, qtd:0, peso:0, arroba:0, bruto:0, premios:0, descontos:0, valor:0};
+  l.forEach(r => { t.qtd += r.qtd; t.peso += r.peso; t.arroba += r.arroba; t.bruto += r.bruto; t.premios += r.premios; t.descontos += r.descontos; t.valor += r.valor; });
+  t.rsArroba = t.arroba ? t.bruto / t.arroba : 0; t.rsCab = t.qtd ? t.valor / t.qtd : 0; t.kgCab = t.qtd ? t.peso / t.qtd : 0; t.arCab = t.qtd ? t.arroba / t.qtd : 0;
+  return t;
+}
+function chave(r, g){
+  if (g === 'mes'){ const [y,m] = r.data.split('-'); return {k:r.data.slice(0,7), nome: m ? MESES[+m-1] + '/' + y.slice(2) : '—'}; }
+  const v = r[g] || '—'; return {k:v, nome:v};
+}
+function agrupar(l, g){
+  const G = {};
+  l.forEach(r => { const c = chave(r,g); (G[c.k] = G[c.k] || {nome:c.nome, l:[]}).l.push(r); });
+  const arr = Object.entries(G).map(([k,v]) => ({k, nome:v.nome, t:soma(v.l)}));
+  return g === 'mes' ? arr.sort((a,b) => a.k.localeCompare(b.k)) : arr.sort((a,b) => b.t.valor - a.t.valor);
+}
+let ultimo = {l:[], g:[], t:null};
+function render(){
+  const L = linhas();
+  opcoes('rCat', [...new Set(L.map(r => r.categoria).filter(Boolean))].sort(), 'Todas');
+  opcoes('rQuem', [...new Set(L.map(r => r.quem).filter(Boolean))].sort(), 'Todos');
+  const l = filtrar(L).sort((a,b) => a.data.localeCompare(b.data)), t = soma(l), gsel = $('rGrupo').value, g = agrupar(l, gsel);
+  ultimo = {l, g, t};
+  const gnome = $('rGrupo').selectedOptions[0].textContent;
+  if (!l.length){ $('rRes').innerHTML = '<div class="card empty">Nenhuma venda com esses filtros.</div>'; return; }
+  $('rRes').innerHTML = `
+    <div class="totc">
+      <div class="l1"><span style="font-weight:700">Total do período</span><b>R$ ${fmt(t.valor)}</b></div>
+      <div class="kv4">
+        <div><small>Vendas</small><b>${fmt(t.n)}</b></div>
+        <div><small>Cabeças</small><b>${fmt(t.qtd)}</b></div>
+        <div><small>Total @</small><b>${fmt(t.arroba,1)}</b></div>
+        <div><small>R$/@ médio</small><b>${fmt(t.rsArroba,2)}</b></div>
+        <div><small>@ por cabeça</small><b>${fmt(t.arCab,2)}</b></div>
+        <div><small>Peso médio (kg)</small><b>${fmt(t.kgCab)}</b></div>
+        <div><small>R$ por cabeça</small><b>${fmt(t.rsCab)}</b></div>
+        <div><small>Prêmios − descontos</small><b>${fmt(t.premios - t.descontos)}</b></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:10px"><h2>Por ${gnome.toLowerCase()}</h2>
+      <table class="rtab"><tr><th>${gnome}</th><th>Cab</th><th>@</th><th>R$/@</th><th>Valor R$</th></tr>
+      ${g.map(x => `<tr><td>${esc(x.nome)}</td><td>${fmt(x.t.qtd)}</td><td>${fmt(x.t.arroba)}</td><td>${fmt(x.t.rsArroba,2)}</td><td>${fmt(x.t.valor)}</td></tr>`).join('')}
+      <tr class="t"><td>Total</td><td>${fmt(t.qtd)}</td><td>${fmt(t.arroba)}</td><td>${fmt(t.rsArroba,2)}</td><td>${fmt(t.valor)}</td></tr></table>
+    </div>
+    <div class="card"><h2>Vendas (${l.length})</h2>
+      ${l.slice().reverse().map(r => `<div class="rlin"><div>${br(r.data)} · ${esc(r.fazenda)} · ${r.tipo}<small>${fmt(r.qtd)} ${esc(r.categoria)} · ${esc(r.quem)} · R$ ${fmt(r.arroba ? r.bruto/r.arroba : 0,2)}/@</small></div><b>R$ ${fmt(r.valor)}</b></div>`).join('')}
+    </div>`;
+}
+window.relPreset = p => {
+  const h = new Date();
+  if (p === 'mes'){ $('rDe').value = iso(new Date(h.getFullYear(), h.getMonth(), 1)); $('rAte').value = iso(new Date(h.getFullYear(), h.getMonth()+1, 0)); }
+  if (p === 'ant'){ $('rDe').value = iso(new Date(h.getFullYear(), h.getMonth()-1, 1)); $('rAte').value = iso(new Date(h.getFullYear(), h.getMonth(), 0)); }
+  if (p === 'safra'){ const y = h.getMonth() >= 3 ? h.getFullYear() : h.getFullYear()-1; $('rDe').value = y + '-04-01'; $('rAte').value = (y+1) + '-03-31'; }
+  if (p === 'tudo'){ $('rDe').value = ''; $('rAte').value = ''; }
+  render();
+};
+window.relExportar = async () => {
+  const {l, g, t} = ultimo; if (!l.length) return;
+  const r2 = n => Math.round((n||0)*100)/100;
+  const filtros = ['Período: ' + ($('rDe').value ? br($('rDe').value) : 'início') + ' a ' + ($('rAte').value ? br($('rAte').value) : 'hoje'),
+    'Tipo: ' + ($('rTipo').value || 'Abate + Spot'), 'Fazenda: ' + ($('rFaz').value || 'Todas'), 'Categoria: ' + ($('rCat').value || 'Todas'),
+    'Sexo: ' + ({M:'Macho',F:'Fêmea'}[$('rSexo').value] || 'Todos'), 'Frigorífico/comprador: ' + ($('rQuem').value || 'Todos')];
+  const gnome = $('rGrupo').selectedOptions[0].textContent;
+  const res = [['RELATÓRIO DE VENDAS — FAZENDAS JR'], ...filtros.map(f => [f]), [], [gnome, 'Vendas', 'Cabeças', '@', 'R$/@', 'Valor R$'],
+    ...g.map(x => [x.nome, x.t.n, x.t.qtd, r2(x.t.arroba), r2(x.t.rsArroba), r2(x.t.valor)]), ['Total', t.n, t.qtd, r2(t.arroba), r2(t.rsArroba), r2(t.valor)]];
+  const det = [['Data','Tipo','Fazenda','Categoria','Sexo','Frigorífico/comprador','Cabeças','Peso fazenda (kg)','@','R$/@','Valor bruto','Prêmios','Descontos','Valor final','Vencimento'],
+    ...l.map(r => [br(r.data), r.tipo, r.fazenda, r.categoria, {M:'Macho',F:'Fêmea'}[r.sexo]||'', r.quem, r.qtd, r.peso, r2(r.arroba), r2(r.arroba ? r.bruto/r.arroba : 0), r2(r.bruto), r2(r.premios), r2(r.descontos), r2(r.valor), br(r.venc)])];
+  const wb = XLSX.utils.book_new();
+  const w1 = XLSX.utils.aoa_to_sheet(res); w1['!cols'] = [{wch:28},{wch:9},{wch:10},{wch:10},{wch:10},{wch:14}]; XLSX.utils.book_append_sheet(wb, w1, 'Resumo');
+  const w2 = XLSX.utils.aoa_to_sheet(det); w2['!cols'] = det[0].map((h,i) => ({wch: i===5 ? 30 : 13})); XLSX.utils.book_append_sheet(wb, w2, 'Vendas');
+  const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const dl = await getCap('downloads');
+  await dl.save({filename:'Relatorio_Vendas_' + new Date().toISOString().slice(0,10) + '.xlsx', data: new Blob([buf])});
+};
+['rDe','rAte','rTipo','rFaz','rCat','rSexo','rQuem','rGrupo'].forEach(id => $(id).addEventListener('change', render));
+window.relRender = render;
+relPreset('safra');
 })();
 </script>
 <script>

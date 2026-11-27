@@ -1,5 +1,5 @@
 // Guarda só os arquivos do app para abrir sem internet. Os dados ficam no Firebase (que tem cache próprio).
-const C = 'vendas-gado-jr-v2';
+const C = 'vendas-gado-jr-v3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
