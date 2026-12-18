@@ -484,6 +484,15 @@ async function esqueciSenha(){
   catch(err){ er.style.color = ''; er.textContent = msgErro(err); }
 }
 function sair(){ firebase.auth().signOut().then(() => location.reload()); }
+/* cópia própria dos dados no aparelho: usada se o Firebase abrir vazio sem internet */
+function copiaDados(chave, snap, lista){
+  try{
+    if (!snap.metadata.fromCache){ localStorage.setItem('vg_copia_'+chave, JSON.stringify(lista)); localStorage.setItem('vg_copia_em', new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})); return lista; }
+    if (!lista.length){ const c = JSON.parse(localStorage.getItem('vg_copia_'+chave) || 'null'); if (Array.isArray(c) && c.length){ window.VG_COPIA = localStorage.getItem('vg_copia_em'); return c; } }
+  }catch(e){}
+  return lista;
+}
+const vgAviso = () => window.VG_COPIA ? 'Sem internet · mostrando os dados guardados em ' + window.VG_COPIA : '';
 async function getCap(nome){
   if (nome === 'db') return await dbPronto;
   if (nome === 'downloads') return { save: async ({filename, data}) => {
@@ -922,9 +931,9 @@ render();
   const timer = setTimeout(() => status('Sem conexão agora — os lançamentos ficam guardados e sobem quando a internet voltar.'), 10000);
   if (!db){ clearTimeout(timer); status('Banco de dados indisponível.'); return; }
   col = db.collection('abates');
-  col.onSnapshot(snap => {
-    abates = snap.docs.map(d => ({id: d.id, ...d.data()}));
-    clearTimeout(timer); status('');
+  col.onSnapshot({includeMetadataChanges:true}, snap => {
+    abates = copiaDados('abates', snap, snap.docs.map(d => ({id: d.id, ...d.data()})));
+    clearTimeout(timer); status(vgAviso());
     render(); renderHome();
   }, err => { clearTimeout(timer); status('Conexão com o banco de dados perdida. Recarregue o app.'); });
 })();
@@ -1118,10 +1127,10 @@ Object.assign(window,{spAba:aba,spLimpar:limpar,spEditar:editar,spSalvar:salvar,
   const timer = setTimeout(() => status(''), 10000);
   if (!db){ clearTimeout(timer); status('Banco de dados indisponível.'); return; }
   col = db.collection('spot');
-  col.onSnapshot(snap => {
-    vendas = snap.docs.map(d => ({id: d.id, ...d.data()}));
+  col.onSnapshot({includeMetadataChanges:true}, snap => {
+    vendas = copiaDados('spot', snap, snap.docs.map(d => ({id: d.id, ...d.data()})));
     window.spVendas = vendas; if (window.renderHome) window.renderHome();
-    clearTimeout(timer); status('');
+    clearTimeout(timer); status(vgAviso());
     render();
   }, () => { clearTimeout(timer); status('Conexão com o banco de dados perdida. Recarregue o app.'); });
 })();
@@ -1290,7 +1299,8 @@ window.pvRender = render;
   if (!db){ st('Banco de dados indisponível.'); return; }
   doc = db.doc('previsao/' + SAFRA);
   doc.onSnapshot(snap => {
-    if (snap.exists){ const d = snap.data(); P = {exp: JSON.parse(JSON.stringify(d.exp||{})), meses: JSON.parse(JSON.stringify(d.meses||{}))}; }
+    if (snap.exists){ const d = snap.data(); P = {exp: JSON.parse(JSON.stringify(d.exp||{})), meses: JSON.parse(JSON.stringify(d.meses||{}))}; try{ localStorage.setItem('vg_copia_prev_' + SAFRA, JSON.stringify(P)); }catch(e){} }
+    else if (snap.metadata.fromCache){ try{ const c = JSON.parse(localStorage.getItem('vg_copia_prev_' + SAFRA) || 'null'); if (c) P = c; }catch(e){} }
     if (!$('vPrev').classList.contains('hide') && !aberto) render();
   }, () => st('Conexão perdida. Recarregue o app.'));
 })();
